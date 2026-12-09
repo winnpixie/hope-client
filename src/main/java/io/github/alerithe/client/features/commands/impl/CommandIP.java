@@ -3,15 +3,20 @@ package io.github.alerithe.client.features.commands.impl;
 import io.github.alerithe.client.features.commands.Command;
 import io.github.alerithe.client.features.commands.ErrorMessages;
 import io.github.alerithe.client.utilities.GameHelper;
-import io.github.winnpixie.http4j.client.HttpClient;
-import io.github.winnpixie.http4j.shared.throwables.HttpException;
+import org.apache.http.client.methods.RequestBuilder;
+import org.apache.http.impl.client.CloseableHttpClient;
+import org.apache.http.impl.client.HttpClients;
 
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.stream.Collectors;
 
 public class CommandIP extends Command {
-    private final HttpClient http = HttpClient.newClient();
-
     public CommandIP() {
         super("ip", new String[0], "<resolve|query> <domain|ip>");
     }
@@ -41,22 +46,25 @@ public class CommandIP extends Command {
                 }
                 break;
             case "query":
-                try {
-                    http.sendAsync(http.newRequest()
-                                    .setUrl("https://ipinfo.io/" + target + "/json")
-                                    .setHeader("User-Agent", "query")
-                                    .build())
-                            .whenComplete(((response, throwable) -> {
-                                if (throwable != null) {
-                                    return;
-                                }
-
-                                GameHelper.printChatMessage("\247eQuery for\247r " + target);
-                                GameHelper.printChatMessage(response.getBodyAsString());
-                            }));
-                } catch (HttpException he) {
-                    he.printStackTrace();
-                }
+                CompletableFuture.supplyAsync(() -> {
+                    try (CloseableHttpClient http = HttpClients.createDefault()) {
+                        return http.execute(RequestBuilder.get()
+                                        .setUri("https://ipinfo.io/" + target + "/json")
+                                        .setHeader("User-Agent", "ip-query")
+                                        .build(),
+                                response -> {
+                                    try (BufferedReader reader = new BufferedReader(
+                                            new InputStreamReader(response.getEntity().getContent()))) {
+                                        return reader.lines().collect(Collectors.joining());
+                                    }
+                                });
+                    } catch (IOException ioe) {
+                        throw new CompletionException(ioe);
+                    }
+                }).thenAccept(body -> {
+                    GameHelper.printChatMessage("\247eQuery for\247r " + target);
+                    GameHelper.printChatMessage(body);
+                });
                 break;
             default:
                 GameHelper.printChatMessage(ErrorMessages.INVALID_ARG);

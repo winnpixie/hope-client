@@ -1,8 +1,9 @@
 package io.github.alerithe.mojang;
 
 import com.google.gson.JsonSyntaxException;
-import io.github.winnpixie.http4j.client.HttpClient;
-import io.github.winnpixie.http4j.shared.throwables.HttpException;
+import org.apache.http.HttpResponse;
+
+import java.io.IOException;
 
 public class Profile {
     public String name;
@@ -10,24 +11,22 @@ public class Profile {
     public boolean legacy = false;
     public boolean demo = false;
 
-    public NameEntry[] getNameHistory() throws HttpException, JsonSyntaxException {
+    public NameEntry[] getNameHistory() throws IOException, JsonSyntaxException {
         return MinecraftAPI.getNameHistory(id);
     }
 
     public boolean hasCape(CapeProvider provider) {
-        HttpClient http = HttpClient.newClient(1);
-
         switch (provider) {
             case MOJANG:
                 // TODO: Implement
                 return false;
             case OPTIFINE:
                 try {
-                    return http.send(http.newRequest()
-                                    .setUrl("http://s.optifine.net/capes/" + name + ".png")
-                                    .build())
-                            .getStatus().getCode() == 200;
-                } catch (HttpException ioe) {
+                    HttpResponse response = MinecraftAPI
+                            .httpGet("http://s.optifine.net/capes/" + name + ".png");
+
+                    return response.getStatusLine().getStatusCode() == 200;
+                } catch (IOException ioe) {
                     // ignore throw
                     return false;
                 }

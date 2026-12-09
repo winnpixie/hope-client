@@ -8,7 +8,7 @@ import io.github.alerithe.client.utilities.MathHelper;
 
 public class CommandVClip extends Command {
     public CommandVClip() {
-        super("vclip", new String[0], "<distance>");
+        super("vclip", new String[]{"yclip"}, "<distance>");
     }
 
     @Override

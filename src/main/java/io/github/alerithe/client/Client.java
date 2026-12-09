@@ -72,8 +72,7 @@ public class Client {
 
         if (!Boolean.getBoolean("client.no_tts")) {
             SPEECH_ENGINE.queue("Hello, " + GameHelper.getGame().getSession().getUsername()
-                    + ". Welcome to " + Client.NAME
-                    + " client, built for Minecraft 1 point 8 point 9");
+                    + ". Welcome to " + Client.NAME + " client.");
         }
 
         // Debug log-in
